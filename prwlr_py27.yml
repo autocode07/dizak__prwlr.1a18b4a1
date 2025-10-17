@@ -1,0 +1,18 @@
+name: prwlr_py27
+channels:
+  - conda-forge
+  - defaults
+  - bioconda
+  - biocore
+dependencies:
+  - python=2.7
+  - requests
+  - tqdm
+  - pathos
+  - numpy
+  - pandas
+  - networkx
+  - scipy
+  - matplotlib
+  - pip:
+    - xlrd
