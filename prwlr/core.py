@@ -103,7 +103,7 @@ def read_sga(
     pandas.DataFrame
     """
     if version == 1:
-        sga = _databases.SGA1()
+        pass
     elif version == 2:
         sga = _databases.SGA2()
     else:
