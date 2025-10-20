@@ -398,9 +398,9 @@ class AnyNetwork(Columns):
         if ORF_query_col is None or ORF_array_col is None:
             raise ParserError("No ORF_query or ORF_array column name.")
         if excel is True:
-            self.sga = pd.read_excel(filename, sheet_name=sheet_name)
-        else:
             self.sga = pd.read_csv(filename, sep=sep)
+        else:
+            self.sga = pd.read_excel(filename, sheet_name=sheet_name)
         self.sga.rename(columns={ORF_query_col: self.ORF_Q,
                                  ORF_array_col: self.ORF_A},
                         inplace=True)
