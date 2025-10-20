@@ -138,12 +138,6 @@ class KEGG(Columns):
                 orgs_n_genes = re.findall("\w{3}:.+", genes_blk_str)
                 orgs = []
                 genes = []
-                for i in orgs_n_genes:
-                    if ": " in i:
-                        orgs.append(i.split(": ")[0])
-                        genes.append(i.split(": ")[1])
-                    else:
-                        orgs.append(i)
                 entry_dict[self.GENES] = genes
                 entry_dict[self.ORGS] = orgs
             return entry_dict
