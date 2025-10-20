@@ -383,30 +383,30 @@ class AnyNetwork(Columns):
     def __init__(self):
         pass
 
-    def parse(self,
-              filename,
-              sep="\t",
-              excel=False,
-              sheet_name=None,
-              ORF_query_col=None,
-              ORF_array_col=None,
-              **kwargs):
+    def parse(self, filename, sep='\t', excel=False, sheet_name=None,
+        ORF_query_col=None, ORF_array_col=None, **kwargs):
         """
         Parses network csv file. Checks whether columns names in the csv file
         correspond with the databases.Columns.
         """
-        if ORF_query_col is None or ORF_array_col is None:
-            raise ParserError("No ORF_query or ORF_array column name.")
-        if excel is True:
-            self.sga = pd.read_excel(filename, sheet_name=sheet_name)
+        if excel:
+            if sheet_name is not None:
+                self.network = pd.read_excel(filename, sheet_name=sheet_name, **kwargs)
+            else:
+                self.network = pd.read_excel(filename, **kwargs)
         else:
-            self.sga = pd.read_csv(filename, sep=sep)
-        self.sga.rename(columns={ORF_query_col: self.ORF_Q,
-                                 ORF_array_col: self.ORF_A},
-                        inplace=True)
-        if len(kwargs) > 0:
-            self.sga.rename(columns=kwargs,
-                            inplace=True)
+            self.network = pd.read_csv(filename, sep=sep, **kwargs)
+    
+        # Handle ORF column mapping if specified
+        if ORF_query_col is not None and ORF_query_col in self.network.columns:
+            self.network.rename(columns={ORF_query_col: self.ORF_Q}, inplace=True)
+    
+        if ORF_array_col is not None and ORF_array_col in self.network.columns:
+            self.network.rename(columns={ORF_array_col: self.ORF_A}, inplace=True)
+    
+        # Apply data types if available
+        self.network = self.network.astype({k: v for k, v in self.dtypes.items()
+                                           if k in self.network.columns})
 
 
 class Bioprocesses(Columns):
