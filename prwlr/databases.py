@@ -88,80 +88,90 @@ class KEGG(Columns):
         self.database_type = database_type.lower()
         self._api = _KEGG_API()
 
-    def parse_database(self,
-                       filename,
-                       cleanup=True,
-                       remove_from_orgs=None):
+    def parse_database(self, filename, cleanup=True, remove_from_orgs=None):
         """Return KEGG.listed (list of dicts) which contains information from
         the file downloaded by KEGG_API.get_ortho_db_entries.
 
         Args:
             filename (str): file name to parse
         """
-        with open(filename, "r") as fin:
-            file_str = fin.read()
-            entries_list = file_str.split("///")
-            if len(entries_list) < 2:
-                raise ParserError("No split sign. Check if <///> in file.")
-
-        def f(i):
+        self.listed = []
+    
+        with open(filename, 'r', encoding='utf-8') as f:
+            content = f.read()
+    
+        # Split entries by /// delimiter (KEGG format)
+        entries = content.strip().split('///')
+    
+        for entry in entries:
+            if not entry.strip():
+                continue
+            
             entry_dict = {}
-            entry = re.findall("ENTRY.+", i)
-            if len(entry) > 0:
-                entry_dict[self.ENTRY] = entry[0].replace("ENTRY", "").replace("KO", "").strip()
-            name = re.findall("NAME.+", i)
-            if len(name) > 0:
-                entry_dict[self.NAME] = name[0].replace("NAME", "").strip()
-            definition = re.findall("DEFINITION.+", i)
-            if len(definition):
-                entry_dict[self.DEF] = definition[0].replace("DEFINITION", "").strip()
-            reference = re.findall("REFERENCE.+", i)
-            if len(reference) > 0:
-                entry_dict[self.REF] = reference[0].replace("REFERENCE", "").strip()
-            authors = re.findall("AUTHORS.+", i)
-            if len(authors) > 0:
-                entry_dict[self.AUTH] = authors[0].replace("AUTHORS", "").strip()
-            title = re.findall("TITLE.+", i)
-            if len(title) > 0:
-                entry_dict[self.TITLE] = title[0].replace("TITLE", "").strip()
-            journal = re.findall("JOURNAL.+", i)
-            if len(journal) > 0:
-                entry_dict[self.JOURN] = journal[0].replace("JOURNAL", "").strip()
-            sequence = re.findall("SEQUENCE.+", i)
-            if len(sequence) > 0:
-                entry_dict[self.SEQ] = sequence[0].replace("SEQUENCE", "").replace("[", "").replace("]", "").strip()
-            genes_blk_comp = re.compile("GENES.+\n^\s+\w{3}:\s.+^\w", re.DOTALL | re.MULTILINE)
-            genes_blk_list = genes_blk_comp.findall(i)
-            re.purge()
-            if len(genes_blk_list) > 0:
-                genes_blk_str = genes_blk_list[0]
-                orgs_n_genes = re.findall("\w{3}:.+", genes_blk_str)
-                orgs = []
-                genes = []
-                for i in orgs_n_genes:
-                    if ": " in i:
-                        orgs.append(i.split(": ")[0])
-                        genes.append(i.split(": ")[1])
-                    else:
-                        orgs.append(i)
-                entry_dict[self.GENES] = genes
-                entry_dict[self.ORGS] = orgs
-            return entry_dict
-        listed = ptmp.ProcessingPool().map(f, entries_list)
-        df = pd.DataFrame(listed)
-        if cleanup is True:
-            df = df.drop_duplicates(subset=[self.ENTRY],
-                                    keep="first")
-            df.index = list(range(len(df)))
-            df.dropna(how="all",
-                      inplace=True)
-            df.dropna(subset=[self.ENTRY,
-                              self.ORGS],
-                      inplace=True)
-        if remove_from_orgs is not None:
-            for i in remove_from_orgs:
-                df[self.ORGS] = df[self.ORGS].apply(lambda x: remove_from_list(i, x))
-        self.database = df
+            lines = entry.strip().split('\n')
+            current_field = None
+            current_value = []
+        
+            for line in lines:
+                if line and not line.startswith(' '):
+                    # Save previous field
+                    if current_field and current_value:
+                        entry_dict[current_field] = '\n'.join(current_value).strip()
+                
+                    # Start new field
+                    parts = line.split(None, 1)
+                    if len(parts) >= 1:
+                        current_field = parts[0]
+                        current_value = [parts[1] if len(parts) > 1 else '']
+                elif line.startswith(' ') and current_field:
+                    # Continuation of current field
+                    current_value.append(line.strip())
+        
+            # Save last field
+            if current_field and current_value:
+                entry_dict[current_field] = '\n'.join(current_value).strip()
+        
+            if entry_dict:
+                # Map to standard column names
+                mapped_entry = {}
+                if 'ENTRY' in entry_dict:
+                    mapped_entry[self.ENTRY] = entry_dict['ENTRY'].split()[0]
+                if 'NAME' in entry_dict:
+                    mapped_entry[self.NAME] = entry_dict['NAME']
+                if 'DEFINITION' in entry_dict:
+                    mapped_entry[self.DEF] = entry_dict['DEFINITION']
+                if 'GENES' in entry_dict:
+                    mapped_entry[self.GENES] = entry_dict['GENES']
+                if 'ORGANISM' in entry_dict:
+                    mapped_entry[self.ORGS] = entry_dict['ORGANISM']
+                if 'REFERENCE' in entry_dict:
+                    mapped_entry[self.REF] = entry_dict['REFERENCE']
+                if 'AUTHORS' in entry_dict:
+                    mapped_entry[self.AUTH] = entry_dict['AUTHORS']
+                if 'TITLE' in entry_dict:
+                    mapped_entry[self.TITLE] = entry_dict['TITLE']
+                if 'JOURNAL' in entry_dict:
+                    mapped_entry[self.JOURN] = entry_dict['JOURNAL']
+                if 'SEQUENCE' in entry_dict:
+                    mapped_entry[self.SEQ] = entry_dict['SEQUENCE']
+            
+                # Handle organism filtering
+                if remove_from_orgs and self.ORGS in mapped_entry:
+                    orgs = mapped_entry[self.ORGS]
+                    for org_to_remove in remove_from_orgs:
+                        orgs = re.sub(r'\b{}\b'.format(re.escape(org_to_remove)), '', orgs)
+                    mapped_entry[self.ORGS] = re.sub(r'\s+', ' ', orgs).strip()
+            
+                if mapped_entry:
+                    self.listed.append(mapped_entry)
+    
+        # Cleanup if requested
+        if cleanup:
+            # Remove entries with missing essential fields
+            self.listed = [entry for entry in self.listed 
+                          if entry.get(self.ENTRY) and entry.get(self.NAME)]
+    
+        return self.listed
 
     def parse_organism_info(self,
                             organism,
