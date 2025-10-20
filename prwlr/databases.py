@@ -74,7 +74,7 @@ class Columns(_ApisColumns):
               PSS: "uint8"}
 
 
-class KEGG(Columns):
+class KEGG():
     """
     Parses data downloaded with prwlr.apis and restructures them.
 
