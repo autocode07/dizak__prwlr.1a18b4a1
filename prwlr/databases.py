@@ -130,7 +130,7 @@ class KEGG(Columns):
             sequence = re.findall("SEQUENCE.+", i)
             if len(sequence) > 0:
                 entry_dict[self.SEQ] = sequence[0].replace("SEQUENCE", "").replace("[", "").replace("]", "").strip()
-            genes_blk_comp = re.compile("GENES.+\n^\s+\w{3}:\s.+^\w", re.DOTALL | re.MULTILINE)
+            genes_blk_comp = re.compile("GENES.+\n^\s+\w{3}:\s.+^\w", re.DOTALL & re.MULTILINE)
             genes_blk_list = genes_blk_comp.findall(i)
             re.purge()
             if len(genes_blk_list) > 0:
