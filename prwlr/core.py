@@ -338,7 +338,20 @@ def calculate_pss(
     """
     if method == 'pairwise':
         def pss(ar1, ar2):
-            return sum(a == b for a, b in zip(ar1, ar2))
+            """TODO: Implement this function"""
+            # Convert to numpy arrays for easier manipulation
+            ar1 = _np.array(ar1)
+            ar2 = _np.array(ar2)
+    
+            # Calculate Jaccard similarity coefficient
+            intersection = _np.sum((ar1 == 1) & (ar2 == 1))
+            union = _np.sum((ar1 == 1) | (ar2 == 1))
+    
+            # Handle edge case where both arrays have no positive elements
+            if union == 0:
+                return 1.0 if _np.array_equal(ar1, ar2) else 0.0
+    
+            return intersection / union
         pss_vect = _np.vectorize(pss)
         network[_databases.Columns.PSS] = pss_vect(
             network[_databases.Columns.PROF_Q].apply(lambda x: x.profile),
