@@ -330,23 +330,24 @@ class SGA2(Columns):
     -------
 
     """
-    def __init__(self):
-        self.names = {"Query_Strain_ID": self.STR_ID_Q,
-                      "Query_allele_name": self.GENE_Q,
-                      "Array_Strain_ID": self.STR_ID_A,
-                      "Array_allele_name": self.GENE_A,
-                      "Arraytype/Temp": self.TEMP,
-                      "Genetic_interaction_score_(ε)": self.GIS,
-                      "P-value": self.GIS_P,
-                      "Query_single_mutant_fitness_(SMF)": self.SMF_Q,
-                      "Array_SMF": self.SMF_A,
-                      "Double_mutant_fitness": self.DMF,
-                      "Double_mutant_fitness_standard_deviation": self.DMF_SD}
 
-    def parse(self,
-              filename,
-              remove_white_spaces=True,
-              in_sep="\t"):
+    def __init__(self):
+        """Initialize SGA2 with column name mappings for SGA version 2 format."""
+        self.names = (('Query Strain ID', self.STR_ID_Q),
+                      ('Query allele name', self.GENE_Q), 
+                      ('Array Strain ID', self.STR_ID_A),
+                      ('Array allele name', self.GENE_A),
+                      ('Arraytype/Temp', self.TEMP),
+                      ('Genetic interaction score (ε)', self.GIS),
+                      ('P-value', self.GIS_P),
+                      ('Query single mutant fitness (SMF)', self.SMF_Q),
+                      ('Query SMF standard deviation', self.SMF_SD_Q),
+                      ('Array SMF', self.SMF_A), 
+                      ('Array SMF standard deviation', self.SMF_SD_A),
+                      ('Double mutant fitness', self.DMF),
+                      ('Double mutant fitness standard deviation', self.DMF_SD))
+
+    def parse(self, filename, remove_white_spaces=True, in_sep='\t'):
         """Return Ortho_Interactions.interact_df (pandas.DataFrame) from
         parsed <csv> file. The minimal filtration is based of a given GIS_P
         and presence of DMF value. Further filtration results in DMF
@@ -363,15 +364,13 @@ class SGA2(Columns):
             with <_> when True (default)
             in_sep (str): separator for pandas.read_csv method
         """
-        self.sga = pd.read_csv(filename, sep=in_sep)
+        self.sga = pd.read_csv(filename,
+                               sep=in_sep,
+                               error_bad_lines=False,
+                               warn_bad_lines=True)
         if remove_white_spaces is True:
             self.sga.columns = [i.replace(" ", "_") for i in self.sga.columns]
-        self.sga.rename(columns=self.names, inplace=True)
-        ORF_Q_col = self.sga[self.STR_ID_Q].str.split("_", expand=True)[0]
-        ORF_A_col = self.sga[self.STR_ID_A].str.split("_", expand=True)[0]
-        ORF_Q_col.name = self.ORF_Q
-        ORF_A_col.name = self.ORF_A
-        self.sga = pd.concat([ORF_Q_col, ORF_A_col, self.sga], axis=1)
+        self.sga.rename(columns=dict(self.names), inplace=True)
         self.sga = self.sga.astype({k: v for k, v in self.dtypes.items()
                                     if k in self.sga.columns})
 
