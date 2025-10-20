@@ -48,10 +48,6 @@ class Profile:
                other):
         return self.profile > other.profile
 
-    def __ge__(self,
-               other):
-        return self.profile >= other.profile
-
     def __ne__(self,
                other):
         return self.profile != other.profile
@@ -104,18 +100,6 @@ class Profile:
             return True
         else:
             return False
-
-    def to_string(self,
-                  positive_sign=_positive_sign,
-                  negative_sign=_negative_sign):
-        """
-        Return profile as str.
-        """
-        if positive_sign is not None and negative_sign is not None:
-            return "".join(self._convert(positive_sign,
-                                         negative_sign))
-        else:
-            return str(self.profile)
 
     def to_list(self,
                 positive_sign="+",
@@ -214,9 +198,3 @@ class Profile:
         Return elements present in the profile.
         """
         return tuple(k for k, v in self._bind() if v is True)
-
-    def get_absent(self):
-        """
-        Return element absent in the profile.
-        """
-        return tuple(k for k, v in self._bind() if v is False)
