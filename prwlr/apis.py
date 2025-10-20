@@ -24,7 +24,7 @@ class Columns:
     dtypes = {TAXON_ID: "uint32"}
 
 
-class KEGG_API(Columns):
+class KEGG_API():
     """Provides connectivity with the KEGG database. Functions ending with <tbl>
     download files provided by KEGG but DO NOT modify them. Modifications
     needed for data processing are made on pandas.DataFrame.
