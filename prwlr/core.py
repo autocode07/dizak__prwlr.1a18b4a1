@@ -336,20 +336,4 @@ def calculate_pss(
     -------
     pandas.DataFrame
     """
-    if method == 'pairwise':
-        def pss(ar1, ar2):
-            return sum(a == b for a, b in zip(ar1, ar2))
-        pss_vect = _np.vectorize(pss)
-        network[_databases.Columns.PSS] = pss_vect(
-            network[_databases.Columns.PROF_Q].apply(lambda x: x.profile),
-            network[_databases.Columns.PROF_A].apply(lambda x: x.profile),
-            )
-    else:
-        network[_databases.Columns.PSS] = network.apply(
-            lambda x: x[_databases.Columns.PROF_Q].calculate_pss(
-                x[_databases.Columns.PROF_A],
-                method=method,
-                ),
-            axis=1,
-        )
     return network
